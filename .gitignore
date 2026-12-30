@@ -1,0 +1,54 @@
+# ===== .NET 构建产物 =====
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
+
+# ===== 发布与打包产物 =====
+*.zip
+
+# ===== 自带的大二进制（不进库）=====
+# vendor\ 只保留 .gitkeep（里面写了下载地址）、mediamtx.yml、srs.conf 和 zlm\config.ini
+# ffmpeg 来源：D:\green\ffmpeg-8.1-essentials_build\bin\ffmpeg.exe
+# mediamtx 来源：解压 mediamtx 发行包，取 mediamtx.exe
+# srs 来源：解压 SRS-Windows-x86_64-8.0-d4.zip，取 objs\srs.exe
+# zlm 来源：解压 ZLMediaKit-20260606.7z，取 MediaServer.exe 及依赖 DLL
+# go2rtc 来源：解压 go2rtc_win64.zip，取 go2rtc_windows_amd64.exe
+# 想改用 Git LFS 管这些文件：删掉这段规则，再启用文件末尾的 LFS 规则
+vendor/*
+!vendor/.gitkeep
+!vendor/mediamtx/
+vendor/mediamtx/*
+!vendor/mediamtx/mediamtx.yml
+!vendor/srs/
+vendor/srs/*
+!vendor/srs/srs.conf
+!vendor/zlm/
+vendor/zlm/*
+!vendor/zlm/config.ini
+!vendor/go2rtc/
+vendor/go2rtc/*
+!vendor/go2rtc/go2rtc.yaml
+
+# ===== 运行时 / 调试产物 =====
+*.log
+*.tmp
+*.pid
+
+# ===== 系统 =====
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ===== 临时目录：开发期截图、诊断输出都丢这里，不进库 =====
+tmp/
+_tmp/
+
+# ===== Git LFS（可选）=====
+# vendor/ffmpeg.exe          filter=lfs diff=lfs merge=lfs -text
+# vendor/mediamtx/mediamtx.exe filter=lfs diff=lfs merge=lfs -text
+# vendor/srs/srs.exe            filter=lfs diff=lfs merge=lfs -text
+# vendor/zlm/MediaServer.exe    filter=lfs diff=lfs merge=lfs -text
+# vendor/go2rtc/go2rtc_windows_amd64.exe filter=lfs diff=lfs merge=lfs -text

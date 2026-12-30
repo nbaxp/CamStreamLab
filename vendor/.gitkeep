@@ -1,0 +1,42 @@
+CamStreamLab · vendor 目录说明
+=========================
+
+这个目录里的二进制不进版本库（ffmpeg.exe 96 MB、mediamtx.exe 56 MB、srs.exe 20 MB、zlm 约 20 MB、go2rtc 约 21 MB）。
+clone 下来之后，把下面五个组件的二进制放回对应位置，程序才能跑：
+
+1) vendor\ffmpeg.exe
+   本项目实测版本：ffmpeg 8.1-essentials_build（gyan.dev 构建）
+   下载：https://www.gyan.dev/ffmpeg/builds/
+        （下 release essentials 包，解压取 bin\ffmpeg.exe 改名放到这里）
+   备用：https://github.com/BtbN/FFmpeg-Builds/releases
+   本机原始位置：D:\green\ffmpeg-8.1-essentials_build\bin\ffmpeg.exe
+
+2) vendor\mediamtx\mediamtx.exe
+   本项目实测版本：mediamtx 1.23.0
+   下载：https://github.com/bluenviron/mediamtx/releases/tag/v1.23.0
+        （下 Windows amd64 包，解压取 mediamtx.exe 放到 mediamtx\ 下）
+
+3) vendor\srs\srs.exe
+   本项目实测版本：SRS 8.0 dev4（v8.0-d4 / v8.0.82，原生 Windows x64）
+   下载：https://github.com/ossrs/srs/releases/tag/v8.0-d4
+        （下 SRS-Windows-x86_64-8.0-d4.zip，解压取 objs\srs.exe 放到 vendor\srs\ 下）
+
+4) vendor\zlm\MediaServer.exe 及同目录 DLL
+   本项目实测版本：ZLMediaKit 2026-06-06（AvenSun/ZLMediaKit，Windows x64）
+   下载：https://github.com/AvenSun/ZLMediaKit/releases/tag/windows-20260606
+        （下 ZLMediaKit-20260606.7z，解压取 MediaServer.exe、mk_api.dll、
+         libcrypto-1_1-x64.dll、libssl-1_1-x64.dll、srtp2.dll、SDL2.dll、x264.dll）
+   Linux x64 / ARM64 可用官方 CI 产物或 Docker 镜像 zlmediakit/zlmediakit:master。
+
+5) vendor\go2rtc\go2rtc_windows_amd64.exe
+   本项目实测版本：go2rtc 1.11.0（AlexxIT/go2rtc，Windows x64）
+   下载：https://github.com/AlexxIT/go2rtc/releases/tag/v1.11.0
+        （下 go2rtc_win64.zip，解压取 go2rtc_windows_amd64.exe 放到 vendor\go2rtc\ 下）
+
+注意：
+· vendor\mediamtx\mediamtx.yml、vendor\srs\srs.conf、vendor\zlm\config.ini 和
+  vendor\go2rtc\go2rtc.yaml 是配置，
+  已在版本库里；不要用发行包里的同名文件覆盖。
+· 缺上面任一文件时，程序启动会在状态栏写明缺哪个，并禁用「开始推流」。
+· 想改用 Git LFS 管这些二进制：删掉 .gitignore 里 vendor 那组规则，
+  再放开 .gitignore / .gitattributes 末尾注释掉的 LFS 规则。

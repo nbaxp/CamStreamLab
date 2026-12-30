@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>CamStreamLab</AssemblyName>
+    <RootNamespace>CamStreamLab</RootNamespace>
+    <Version>1.7.0</Version>
+  </PropertyGroup>
+
+  <!-- 自带二进制：ffmpeg.exe 与 mediamtx，拷到输出的 vendor\ -->
+  <ItemGroup>
+    <None Include="vendor\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 说明文档与可改配置随发布一起走 -->
+  <ItemGroup>
+    <None Include="README.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 对比页与 hls.js 打进程序集，不依赖外部文件 -->
+  <ItemGroup>
+    <EmbeddedResource Include="web\compare.html" LogicalName="CamStreamLab.web.compare.html" />
+    <EmbeddedResource Include="web\hls.min.js" LogicalName="CamStreamLab.web.hls.min.js" />
+    <EmbeddedResource Include="web\mpegts.min.js" LogicalName="CamStreamLab.web.mpegts.min.js" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+  </ItemGroup>
+
+</Project>
+

@@ -1,0 +1,16 @@
+# CamStreamLab 附带 go2rtc（Windows x64）配置，端口避开其他服务
+api:
+  listen: :1984
+  origin: "*"  # 允许 8890 页面跨域拉 FLV / WHEP
+
+rtmp:
+  listen: :1938
+
+rtsp:
+  listen: ""
+
+webrtc:
+  listen: :8555
+
+streams:
+  test: {}

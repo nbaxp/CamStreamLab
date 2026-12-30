@@ -1,0 +1,215 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>CamStreamLab · 延迟对比</title>
+<style>
+  html,body{margin:0;height:100%;background:#111;color:#ddd;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
+  .grid{display:flex;flex-direction:column;gap:6px;padding:6px;box-sizing:border-box;height:calc(100% - 56px)}
+  .row{display:flex;gap:6px;flex:1;min-height:0}
+  .cell{flex:1;position:relative;background:#000;min-width:0;min-height:0}
+  .cell video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
+  .cap{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.65);padding:4px 8px;font-size:11px;border-radius:4px}
+  .cap b{color:#7fd}
+  .foot{padding:0 12px;font-size:13px;color:#8ab;height:28px;line-height:28px}
+  .foot .k{color:#567;margin-right:4px}
+  .foot .v{color:#6f6;font-size:16px;font-weight:600;margin-right:12px}
+  .tip{padding:0 12px 4px;font-size:12px;color:#667;line-height:1.5;height:20px}
+</style>
+
+<div class="grid">
+  <div class="row">
+    <div class="cell">
+      <video id="lv" autoplay muted playsinline></video>
+      <div class="cap">mediamtx · WebRTC · <b id="ls">连接中…</b></div>
+    </div>
+    <div class="cell">
+      <video id="rv" autoplay muted playsinline></video>
+      <div class="cap">mediamtx · LL-HLS · <b id="rs">加载中…</b></div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="cell">
+      <video id="sv" autoplay muted playsinline></video>
+      <div class="cap">SRS 8 · WebRTC · <b id="ss">连接中…</b></div>
+    </div>
+    <div class="cell">
+      <video id="fv" autoplay muted playsinline></video>
+      <div class="cap">SRS 8 · HTTP-FLV · <b id="fs">加载中…</b></div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="cell">
+      <video id="zv" autoplay muted playsinline></video>
+      <div class="cap">ZLMediaKit · WebRTC · <b id="zs">连接中…</b></div>
+    </div>
+    <div class="cell">
+      <video id="yv" autoplay muted playsinline></video>
+      <div class="cap">ZLMediaKit · HTTP-FLV · <b id="ys">加载中…</b></div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="cell">
+      <video id="gv" autoplay muted playsinline></video>
+      <div class="cap">go2rtc · WebRTC · <b id="gs">连接中…</b></div>
+    </div>
+    <div class="cell">
+      <video id="hfv" autoplay muted playsinline></video>
+      <div class="cap">go2rtc · HTTP-FLV · <b id="hfs">加载中…</b></div>
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  <span class="k">hls.latency</span><span class="v" id="lat">-</span>
+  <span class="k">HLS帧率</span><span class="v" id="hlsfps">-</span>
+  <span class="k">SRS-FLV</span><span class="v" id="srsflv">-</span>
+  <span class="k">ZLM-FLV</span><span class="v" id="zlmflv">-</span>
+  <span class="k">G2-FLV</span><span class="v" id="g2flv">-</span>
+  <span class="k">dropped</span><span class="v" id="drop">-</span>
+</div>
+<div class="tip">同一路画面四路编码：mediamtx、SRS 8、ZLMediaKit、go2rtc</div>
+
+<script src="hls.min.js"></script>
+<script src="mpegts.min.js"></script>
+<script>
+const P = __PORTS__;
+const host = location.hostname || '127.0.0.1';
+const noRtc = typeof window.RTCPeerConnection !== 'function';
+const noMse = typeof window.MediaSource !== 'function';
+
+// 三家的 WHEP 都是标准 SDP POST，只差 URL
+function startWhep(url, video, stat, label) {
+  let pc = null;
+  let timer = null;
+  async function connect() {
+    try {
+      if (pc) { try { pc.close(); } catch (e) {} }
+      pc = new RTCPeerConnection({ iceServers: [] });
+      pc.addTransceiver('video', { direction: 'recvonly' });
+      pc.ontrack = e => {
+        video.srcObject = e.streams[0];
+        video.play().catch(() => {});
+        stat.textContent = '已连接';
+        stat.style.color = '';
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+          stat.textContent = pc.connectionState;
+          stat.style.color = '#f77';
+        }
+      };
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await new Promise(r => {
+        if (pc.iceGatheringState === 'complete') return r();
+        pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') r(); };
+        setTimeout(r, 3000);
+      });
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/sdp' },
+        body: pc.localDescription.sdp
+      });
+      if (!res.ok) throw new Error(label + ' WHEP ' + res.status);
+      await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() });
+    } catch (e) {
+      stat.textContent = '等待推流…';
+      stat.style.color = '#fc6';
+      clearTimeout(timer);
+      timer = setTimeout(connect, 2000);
+    }
+  }
+  connect();
+}
+
+const lv = document.getElementById('lv'), ls = document.getElementById('ls');
+const sv = document.getElementById('sv'), ss = document.getElementById('ss');
+const zv = document.getElementById('zv'), zs = document.getElementById('zs');
+const gv = document.getElementById('gv'), gs = document.getElementById('gs');
+if (noRtc) {
+  [ls, ss, zs, gs].forEach(el => { el.textContent = '浏览器不支持 WebRTC'; el.style.color = '#f77'; });
+} else {
+  startWhep('http://' + host + ':' + P.mediamtxWebRtc + '/live/test/whep', lv, ls, 'mediamtx');
+  startWhep('http://' + host + ':' + P.srsWebRtc + '/rtc/v1/whep/?app=live&stream=test', sv, ss, 'SRS');
+  startWhep('http://' + host + ':' + P.zlmWebRtc + '/index/api/whep?app=live&stream=test', zv, zs, 'ZLM');
+  startWhep('http://' + host + ':' + P.go2rtcWebRtc + '/api/webrtc?src=test', gv, gs, 'go2rtc');
+}
+
+// ---------- 右上：mediamtx LL-HLS ----------
+const rv = document.getElementById('rv'), rs = document.getElementById('rs');
+const HLS = 'http://' + host + ':' + P.mediamtxHls + '/live/test/index.m3u8';
+const hls = new Hls({ lowLatencyMode: true });
+if (noMse) {
+  rs.textContent = '浏览器不支持 MSE';
+  rs.style.color = '#f77';
+} else {
+  hls.loadSource(HLS);
+  hls.attachMedia(rv);
+}
+hls.on(Hls.Events.MANIFEST_PARSED, () => {
+  rv.play().catch(() => {});
+  rs.textContent = '播放中';
+  rs.style.color = '';
+});
+hls.on(Hls.Events.ERROR, (_, d) => {
+  if (!d.fatal) return;
+  rs.textContent = noMse ? '浏览器不支持 MSE' : '等待推流…';
+  rs.style.color = noMse ? '#f77' : '#fc6';
+  if (noMse) return;
+  setTimeout(() => { try { hls.loadSource(HLS); hls.startLoad(); } catch (e) {} }, 2000);
+});
+
+// ---------- SRS 8 / ZLMediaKit HTTP-FLV（mpegts.js）----------
+function startFlv(url, video, stat) {
+  if (noMse) {
+    stat.textContent = '浏览器不支持 MSE';
+    stat.style.color = '#f77';
+    return;
+  }
+  const player = mpegts.createPlayer({
+    type: 'flv', url: url, isLive: true, enableStashBuffer: false
+  });
+  player.attachMediaElement(video);
+  player.on(mpegts.Events.ERROR, (_, d) => {
+    if (!d || !d.fatal) return;
+    stat.textContent = '等待推流…';
+    stat.style.color = '#fc6';
+    setTimeout(() => { try { player.load(); player.play().catch(() => {}); } catch (e) {} }, 2000);
+  });
+  video.addEventListener('playing', () => { stat.textContent = '播放中'; stat.style.color = ''; });
+  player.load();
+  player.play().catch(() => {});
+}
+const fv = document.getElementById('fv'), fs = document.getElementById('fs');
+const yv = document.getElementById('yv'), ys = document.getElementById('ys');
+const hfv = document.getElementById('hfv'), hfs = document.getElementById('hfs');
+startFlv('http://' + host + ':' + P.srsFlv + '/live/test.flv', fv, fs);
+startFlv('http://' + host + ':' + P.zlmFlv + '/live/test.live.flv', yv, ys);
+startFlv('http://' + host + ':' + P.go2rtcFlv + '/api/stream.flv?src=test', hfv, hfs);
+
+// 实时帧率：用解码帧总数差值，避免 requestVideoFrameCallback 在后台/内嵌浏览器里被节流
+function frameRate(video, el) {
+  if (!video.getVideoPlaybackQuality) return;
+  let prev = -1, last = performance.now();
+  setInterval(() => {
+    const total = video.getVideoPlaybackQuality().totalVideoFrames;
+    const now = performance.now();
+    if (prev >= 0 && now > last) el.textContent = Math.round((total - prev) * 1000 / (now - last));
+    prev = total;
+    last = now;
+  }, 1000);
+}
+frameRate(rv, document.getElementById('hlsfps'));
+frameRate(fv, document.getElementById('srsflv'));
+frameRate(yv, document.getElementById('zlmflv'));
+frameRate(hfv, document.getElementById('g2flv'));
+
+setInterval(() => {
+  document.getElementById('lat').textContent = (hls.latency != null ? hls.latency.toFixed(2) : '-');
+  const q = rv.getVideoPlaybackQuality ? rv.getVideoPlaybackQuality() : null;
+  document.getElementById('drop').textContent = q ? q.droppedVideoFrames : '-';
+}, 500);
+
+document.addEventListener('click', () => {
+  [lv, rv, sv, fv, zv, yv, gv, hfv].forEach(v => v.play().catch(() => {}));
+});
+</script>
